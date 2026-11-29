@@ -79,7 +79,7 @@ void handleCommand(char val) {
       break;
     case 'z':
       Serial.println("hello world!");
-      Serial1.println("hello world!");
+      //Serial1.println("hello world!");
       break;
     default:
       break;  // ignore newlines and unknown characters
@@ -91,14 +91,14 @@ void setup(void) {
   stopMotors();
 
   Serial.begin(115200);   // USB serial monitor
-  Serial1.begin(115200);  // Onboard BLE (Romeo BLE default baud rate)
+  //Serial.begin(115200);  // Onboard BLE (Romeo BLE default baud rate)
   Serial.println("Ready. w = forward, d = right, a = left, s = backward, x = stop, z = hello");
 }
 
 void loop(void) {
   // Read commands from the onboard Bluetooth (LightBlue)
-  while (Serial1.available()) {
-    char val = Serial1.read();
+  while (Serial.available()) {
+    char val = Serial.read();
     handleCommand(tolower(val));
   }
 
