@@ -1,120 +1,109 @@
-/*
- # Edited by:  Matt
- # Date:       2015.09.06
- # Version:    1.1
- # Product:    Cherokey 4WD Mobile Platform
- # SKU:        ROB0102/ROB0117
+// DFRobot Romeo BLE: USB = Serial, onboard Bluetooth = Serial1
 
- # Description:
- # Drive 2 motors with this Cherokey 4WD Mobile Platform
- # Connect D4,D5,D6,D7,GND to UNO digital 4,5,6,7,GND
+// Motor definitions
+int E1 = 5;     // M1 Speed Control
+int E2 = 6;     // M2 Speed Control
+int M1 = 4;     // M1 Direction Control
+int M2 = 7;     // M2 Direction Control
 
-*/
-//Motor Definitions
-int E1 = 5;     //M1 Speed Control
-int E2 = 6;     //M2 Speed Control
-int M1 = 4;     //M1 Direction Control
-int M2 = 7;     //M2 Direction Control
+const unsigned long MOVE_TIME = 1000;  // ms each move command runs
+unsigned long moveStart = 0;
+bool moving = false;
 
-//DIRECTIONS
-
-//STOP
-void stop(void)
-{
-  digitalWrite(E1, 0);
+void stopMotors(void) {
+  analogWrite(E1, 0);
   digitalWrite(M1, LOW);
-  digitalWrite(E2, 0);
+  analogWrite(E2, 0);
   digitalWrite(M2, LOW);
+  moving = false;
 }
 
-//ADVANCE
-void advance(char a, char b)
-{
-  analogWrite (E1, a);
+void advance(byte a, byte b) {
+  analogWrite(E1, a);
   digitalWrite(M1, HIGH);
-  analogWrite (E2, b);
+  analogWrite(E2, b);
   digitalWrite(M2, HIGH);
 }
 
-//MOVE BACKWARDS
-void back_off (char a, char b)
-{
-  analogWrite (E1, a);
+void back_off(byte a, byte b) {
+  analogWrite(E1, a);
   digitalWrite(M1, LOW);
-  analogWrite (E2, b);
+  analogWrite(E2, b);
   digitalWrite(M2, LOW);
 }
 
-
-//TURN LEFT
-void turn_L (char a, char b)
-{
-  analogWrite (E1, a);
+void turn_L(byte a, byte b) {
+  analogWrite(E1, a);
   digitalWrite(M1, LOW);
-  analogWrite (E2, b);
+  analogWrite(E2, b);
   digitalWrite(M2, HIGH);
 }
 
-//TURN RIGHT
-void turn_R (char a, char b)
-{
-  analogWrite (E1, a);
+void turn_R(byte a, byte b) {
+  analogWrite(E1, a);
   digitalWrite(M1, HIGH);
-  analogWrite (E2, b);
+  analogWrite(E2, b);
   digitalWrite(M2, LOW);
 }
 
-void setup(void) {
-  int i;
-  for (i = 4; i <= 7; i++)
-    pinMode(i, OUTPUT);
-  Serial.begin(9600);      //Set Baud Rate
-  Serial.println("hello. w = forward, d = turn right, a = turn left, s = backward, x = stop, z = hello world"); //Display instructions in the serial monitor
-  digitalWrite(E1, LOW);
-  digitalWrite(E2, LOW);
+void startMove() {
+  moving = true;
+  moveStart = millis();
 }
 
-void loop(void) {
-  if (Serial.available()) {
-    char val = Serial.read();
-    if (val != -1)
-    {
-      switch (val)
-      {
-        case 'w'://Move Forward
-          Serial.println("going forward");
-          advance (255, 255);  //move forward at max speed
-          delay (1000);
-          stop();
-          break;
-        case 's'://Move Backward
-          Serial.println("going backward");
-          back_off (255, 255);  //move backwards at max speed
-          delay (1000);
-          stop();
-          break;
-        case 'a'://Turn Left
-          Serial.println("turning left");
-          turn_L (255, 255);
-          delay (1000);
-          stop();
-          break;
-        case 'd'://Turn Right
-          Serial.println("turning right");
-          turn_R (255, 255);
-          delay (1000);
-          stop();
-          break;
-        case 'z':
-          Serial.println("hello world!");
-          break;
-        case 'x':
-          Serial.println("stopping");
-          stop();
-          break;
-      }
-    }
-    else stop();
+void handleCommand(char val) {
+  switch (val) {
+    case 'w':
+      Serial.println("going forward");
+      advance(255, 255);
+      startMove();
+      break;
+    case 's':
+      Serial.println("going backward");
+      back_off(255, 255);
+      startMove();
+      break;
+    case 'a':
+      Serial.println("turning left");
+      turn_L(255, 255);
+      startMove();
+      break;
+    case 'd':
+      Serial.println("turning right");
+      turn_R(255, 255);
+      startMove();
+      break;
+    case 'x':
+      Serial.println("stopping");
+      stopMotors();
+      break;
+    case 'z':
+      Serial.println("hello world!");
+      Serial1.println("hello world!");
+      break;
+    default:
+      break;  // ignore newlines and unknown characters
   }
 }
 
+void setup(void) {
+  for (int i = 4; i <= 7; i++) pinMode(i, OUTPUT);
+  stopMotors();
+
+  Serial.begin(115200);   // USB serial monitor
+  Serial1.begin(115200);  // Onboard BLE (Romeo BLE default baud rate)
+  Serial.println("Ready. w = forward, d = right, a = left, s = backward, x = stop, z = hello");
+}
+
+void loop(void) {
+  // Read commands from the onboard Bluetooth (LightBlue)
+  while (Serial1.available()) {
+    char val = Serial1.read();
+    handleCommand(tolower(val));
+  }
+
+  // Auto-stop after MOVE_TIME without blocking, so 'x' works instantly
+  if (moving && millis() - moveStart >= MOVE_TIME) {
+    stopMotors();
+  }
+}
