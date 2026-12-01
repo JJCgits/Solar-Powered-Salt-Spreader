@@ -18,34 +18,37 @@ void stopMotors(void) {
   moving = false;
 }
 
-void advance(byte a, byte b) {
-  analogWrite(E1, a);
-  digitalWrite(M1, HIGH);
-  analogWrite(E2, b);
-  digitalWrite(M2, HIGH);
+const int E1_SCALE = 100;   // M1 channel
+const int E2_SCALE = 100;   // M2 channel
+
+void setSpeed(byte a, byte b) {
+  analogWrite(E1, (int)a * E1_SCALE / 100);
+  analogWrite(E2, (int)b * E2_SCALE / 100);
 }
 
-void back_off(byte a, byte b) {
-  analogWrite(E1, a);
-  digitalWrite(M1, LOW);
-  analogWrite(E2, b);
+void advance(byte a, byte b) {
+  setSpeed(a, b);
+  digitalWrite(M1, HIGH);
   digitalWrite(M2, LOW);
 }
 
-void turn_L(byte a, byte b) {
-  analogWrite(E1, a);
+void back_off(byte a, byte b) {
+  setSpeed(a, b);
   digitalWrite(M1, LOW);
-  analogWrite(E2, b);
+  digitalWrite(M2, HIGH);
+}
+
+void turn_L(byte a, byte b) {
+  setSpeed(a, b);
+  digitalWrite(M1, HIGH);
   digitalWrite(M2, HIGH);
 }
 
 void turn_R(byte a, byte b) {
-  analogWrite(E1, a);
-  digitalWrite(M1, HIGH);
-  analogWrite(E2, b);
+  setSpeed(a, b);
+  digitalWrite(M1, LOW);
   digitalWrite(M2, LOW);
 }
-
 void startMove() {
   moving = true;
   moveStart = millis();
